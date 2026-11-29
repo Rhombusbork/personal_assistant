@@ -33,6 +33,8 @@ STALE = 600          # 일하는 PC 신호가 이만큼(초) 없으면 다른 PC
 BEAT = 180           # 신호 간격
 CONFIRM = STALE - BEAT - 60  # 마지막 확인이 이보다 오래면 스스로 일하는 PC 라고 믿지 않는다 (잠들었다 깬 직후 등)
 TICK = 30            # 엔진이 저장소와 맞추는 간격
+ALONE_TICK = 120     # 일하는 PC 인데 다른 PC 신호가 STALE 안에 없을 때 (혼자) — 인터넷·git 을 덜 쓴다.
+                     # 다른 PC 가 켜지면 길어도 이만큼 뒤에 알아채고 TICK 으로 돌아간다. BEAT·STALE 에는 영향 없음
 LOCAL_TABLES = {"jobs", "sqlite_sequence"}
 LOCAL_META = ("autoopen:", "peer_")
 # 대기 PC 에서 일하는 PC 로 넘기는 대시보드 요청 (공유 기록을 바꾸는 것). 창 열기·파일·다운로드 정리·에이전트 작업은 그 PC 에서만
@@ -287,6 +289,8 @@ class Peer:
             if now - float(leader.get("at", 0)) >= BEAT or leader.get("priority") != self.priority or "from" in leader:
                 self._write_json(self.dir / "leader.json", {"host": self.host, "priority": self.priority, "at": now})
             res["note"] = "leader"
+            res["alone"] = st["role"] == "leader" and not any(
+                h != self.host and now - float(p.get("at", 0)) < STALE for h, p in peers.items())
             return res, after
 
         if not fresh:  # 일하는 PC 가 없거나 오래 소식이 없음 → 이어받는다

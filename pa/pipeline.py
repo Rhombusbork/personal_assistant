@@ -24,6 +24,7 @@ PHONE_EVERY = 3 * 60
 AUTOOPEN_EVERY = 30           # 학습 계획 블록이 시작됐나 (강의·퀴즈·과제 자동 열기, pa/autoopen.py)
 DOWNLOADS_EVERY = 30
 POLL = 1.0
+SLEEP_CHECK_EVERY = 5         # 휴대폰 💤 절전 요청 확인
 
 LOG_FILE = db.PATH.parent / "pa.log"
 
@@ -146,9 +147,11 @@ def _render_only():
 
 
 def _peer_loop(seen):
-    """두 PC: 30초마다 저장소와 맞춘다. 넘겨받으면 바로 전체 확인, 기록을 받아 오면 화면 갱신."""
+    """두 PC: 30초마다 저장소와 맞춘다 (일하는 PC 가 혼자면 2분마다 — peer.ALONE_TICK). 넘겨받으면 바로 전체 확인,
+    기록을 받아 오면 화면 갱신."""
     p = peer.get()
     while True:
+        res = {}
         try:
             res = p.tick()
             warns = res.get("warnings") or []
@@ -168,7 +171,7 @@ def _peer_loop(seen):
                 seen["dirty"] = True
         except Exception as e:
             log(f"⚠️ 두 PC 맞추기 실패 (계속 시도): {str(e)[:120]}")
-        time.sleep(peer.TICK)
+        time.sleep(peer.ALONE_TICK if res.get("alone") else peer.TICK)
 
 
 _quick_memo = {"at": 0, "v": None}
@@ -506,7 +509,7 @@ def watch():
     _safe(lambda: run(full=full))
     last_full = time.time() if full else time.time() - age
     last_plan = last_phone = last_code = last_quick = time.time()
-    last_open = 0
+    last_open = last_sleep_check = 0
     login_file = db.PATH.parent / "browser-state.json"  # 강의 플랫폼 로그인
     login_seen = login_file.stat().st_mtime if login_file.exists() else 0
     last_tick = time.time()
@@ -519,7 +522,9 @@ def watch():
                     seen["dirty"] = True
                 _safe(lambda: mobile.publish(force=True))
             last_tick = time.time()
-            _phone_sleep()
+            if time.time() - last_sleep_check >= SLEEP_CHECK_EVERY:  # 💤 요청은 3분마다(휴대폰)·누를 때 들어옴 → 1초마다 DB 를 열 필요 없음
+                last_sleep_check = time.time()
+                _phone_sleep()
             if time.time() - last_code >= 5:
                 last_code = time.time()
                 _restart_if_code_changed(code_state)

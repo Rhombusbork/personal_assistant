@@ -174,3 +174,25 @@ def test_takeover_replays_own_inputs_once(two, monkeypatch):
     assert a.tick()["became"] == "leader"
     assert calls == [("A", "/api/done", {"key": "i:9"})]
     assert a.local()["outbox"] == []
+
+
+def test_alone_leader_ticks_slower_until_other_pc_appears(two, monkeypatch):
+    a, b, calls = two
+    assert a.tick()["became"] == "leader"
+    assert a.tick().get("alone") is True  # 다른 PC 신호 없음 → 엔진이 2분마다 맞춘다
+    assert b.tick()["became"] == "standby"  # B 가 켜짐 (A 보다 우선)
+    r = a.tick()
+    assert not r.get("alone")  # 다른 PC 가 보이면 다시 30초 (여기서는 바로 넘겨줌)
+    # B 가 일하고 A 가 꺼진 지 오래 → B 는 다시 혼자
+    b.tick()
+    t = peer.time.time() + peer.STALE + 5
+    monkeypatch.setattr(peer.time, "time", lambda: t)
+    b.tick()
+    assert b.tick().get("alone") is True
+
+
+def test_alone_tick_keeps_leader_signal_fresh():
+    # 혼자일 때 간격으로 맞춰도: 신호(BEAT)는 늦어도 ALONE_TICK 만큼 늦게 가고, 다른 PC 가 이어받는 기준(STALE)·
+    # 스스로 믿는 기준(CONFIRM) 안에 들어온다
+    assert peer.BEAT + peer.ALONE_TICK < peer.STALE
+    assert peer.ALONE_TICK < peer.CONFIRM

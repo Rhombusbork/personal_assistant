@@ -199,8 +199,10 @@ def scan_downloads(conn):
         conn.commit()
         return
     pending = json.loads(db.get_meta(conn, "downloads_pending") or "[]")
+    here = len(pending)
+    pending = [p for p in pending if p["path"] in SEEN_DOWNLOADS]  # 옮기거나 지운 파일은 목록에서 뺀다 (계속 쌓이지 않게)
+    changed = len(pending) != here
     known = {p["path"] for p in pending}
-    changed = False
     for f, st in entries:
         if (f.suffix.lower() in DOC_EXT and st.st_mtime > since
                 and str(f) not in known and not f.name.endswith((".crdownload", ".part", ".tmp"))):

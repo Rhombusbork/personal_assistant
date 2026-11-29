@@ -168,3 +168,19 @@ def test_ambiguous_pairs_become_suggestions(roots, conn):
     assert [s["p"] for s in links.suggest(conn, "m1")] == [a, b]
     links.add(conn, "m1", a)
     assert [s["p"] for s in links.suggest(conn, "m1")] == [b]  # 연결한 건 추천에서 빠짐
+
+
+def test_scan_drops_pending_downloads_that_are_gone(roots, conn, monkeypatch):
+    import json
+    from pa import materials
+    dl = roots / "Downloads"
+    dl.mkdir()
+    monkeypatch.setattr(materials, "downloads_dir", lambda: dl)
+    db.set_meta(conn, "downloads_since", "1")
+    keep = dl / "남은 자료.pdf"
+    keep.write_bytes(b"x")
+    db.set_meta(conn, "downloads_pending", json.dumps([{"path": str(keep), "name": keep.name, "course": None},
+                                                        {"path": str(dl / "옮긴 자료.pdf"), "name": "옮긴 자료.pdf", "course": None}]))
+    conn.commit()
+    materials.scan_downloads(conn)
+    assert [p["name"] for p in json.loads(db.get_meta(conn, "downloads_pending"))] == ["남은 자료.pdf"]

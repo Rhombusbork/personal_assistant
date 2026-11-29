@@ -131,6 +131,7 @@ def connect():
     conn.row_factory = sqlite3.Row
     # WAL: 엔진이 쓰는 동안에도 화면이 기다리지 않고 읽는다. NORMAL: 커밋마다 디스크 동기화는 안 함 (WAL 에선 안전)
     conn.execute("PRAGMA synchronous = NORMAL")
+    conn.execute("PRAGMA journal_size_limit = 1048576")  # 체크포인트 뒤 WAL 파일을 1 MB 로 줄인다 (안 그러면 4 MB 로 남음)
     if str(PATH) not in _READY:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
