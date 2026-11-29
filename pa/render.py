@@ -174,10 +174,14 @@ def dashboard_data(conn):
     all_tasks = db.tasks(conn)
     by_key = {t.key: t for t in all_tasks}
 
+    from pa import place
+
     def task_json(t):
+        pl = place.guess(conn, t)  # 작업하는 곳 (🗂 · 블록 시작 때 열기) — 모르면 None → 화면이 물어봄
         return {"key": t.key, "kind": t.kind, "course": short_course(t.course), "title": t.title,
                 "due": t.due.isoformat() if t.due else None, "status": t.status, "minutes": t.minutes,
                 "source": t.source, "url": t.url,
+                "place": {**pl, "short": place.short(pl)} if pl else None,
                 "slot": [t.earliest.isoformat(), t.slot_end.isoformat()] if t.slot_end else None}
 
     upcoming = [task_json(t) for t in all_tasks

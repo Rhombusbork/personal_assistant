@@ -25,6 +25,7 @@ POST /api/move {key, start, end} 시간 정하기·옮기기 (겹쳐도 됨) / P
 POST /api/note {key, short?, memo?} 블록 이름·메모 / POST /api/course-color {course, hue|null} / POST /api/habit-done {key} / POST /api/replan
 POST /api/schedule/save|delete|move|run  고급 예약 (AI 지시 · 만들어 둔 기능 · PC 깨어 있기 — pa/schedules.py)
 POST /api/report-pdf  보고서 .md → A4 PDF (쪽수 알려 줌) → 탐색기에서 선택해 보여 줌 / POST /api/reveal 탐색기에서 위치 보기
+POST /api/place-open {key} → 할 일의 작업 곳(VSCode 폴더·링크) 열기, 모르면 {ask: true} · /api/place-set {key, kind, target} 정하고 열기
 POST /api/workspace  🗂 VSCode 새 창: 과제 → ~/report + 보고서 파일 / 강의 → ~/study_system + 맞는 노트
 POST /api/report-brief, /api/report-file   작성 지침 저장 / Claude 없이 규칙 이름의 빈 파일 만들고 열기
 GET  /api/note-for?key=…  강의를 들은 뒤 열 내 노트 (번호가 맞는 notes/<과목>/ 파일)
@@ -440,7 +441,7 @@ class Handler(SimpleHTTPRequestHandler):
                             "/api/submit-check", "/api/submit", "/api/submit-confirm", "/api/autosubmit", "/api/defaults",
                             "/api/schedule/save", "/api/schedule/delete", "/api/schedule/move", "/api/schedule/run",
                             "/api/note", "/api/course-color", "/api/default-open", "/api/folders", "/api/folder-suggest",
-                            "/api/open-request"):
+                            "/api/place-open", "/api/place-set", "/api/open-request"):
                 out = self.side_action(action, body)
                 self._forward(action, body)
                 return self._json(200, out)
@@ -456,6 +457,8 @@ class Handler(SimpleHTTPRequestHandler):
         """두 PC: 대기 PC 에서 공유 기록을 바꾼 입력은 일하는 PC 에도 (pa/peer.py). 이 PC 에는 이미 적용됨."""
         from pa import peer
         if action in peer.SHARED_ACTIONS and peer.standby():
+            if action == "/api/place-set":  # 일하는 PC 에는 저장만 (그 PC 화면에 창을 띄우지 않게)
+                body = {**body, "save_only": True}
             peer.get().queue(action, body)
 
     def _applied(self):
@@ -571,6 +574,22 @@ def side_action(action, body, remote=False, applied=None):
             elif not materials.vscode_folder(it["target"]):
                 raise ValueError("VSCode 를 찾지 못했습니다 — VSCode 창이 하나라도 열려 있어야 합니다")
             return {"ok": True}
+        if action in ("/api/place-open", "/api/place-set"):  # 🗂 작업 곳: 짐작한 곳 열기 / 모르면 {ask} → 화면이 물어 정함 (pa/place.py)
+            from pa import place
+            t = next((x for x in db.tasks(conn, "key = ?", (body["key"],))), None)
+            if not t:
+                raise ValueError("할 일을 찾지 못함")
+            if action == "/api/place-set":
+                place.set_place(conn, t.key, body.get("kind") or None, body.get("target"))
+                if not body.get("kind") or body.get("save_only"):
+                    return {"ok": True, "message": "작업 곳을 정했어요" if body.get("kind") else "작업 곳을 지웠어요 (다시 짐작)"}
+            p = place.guess(conn, t)
+            if not p:
+                return {"ok": True, "ask": True}
+            if remote:
+                return {"ok": True, "message": f"PC 화면에서만 열 수 있어요 ({place.short(p)})"}
+            what = place.open_place(p)
+            return {"ok": True, "message": f"{what} 열었어요: {place.short(p)}"}
         if action == "/api/report-brief":
             jobs.save_brief(conn, body["key"], body.get("text", ""), body.get("blanks", True))
             return {"ok": True}

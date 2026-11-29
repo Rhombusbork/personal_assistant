@@ -1,0 +1,13 @@
+# 할 일마다 '작업하는 곳' 짐작 규칙 (pa/place.py). 위에서부터 처음 맞는 규칙을 쓴다.
+#   course: 꼬리표(#과목)에 이 글자가 있거나 제목이 이 글자로 시작하면
+#   words:  제목에 이 중 하나라도 들어 있으면 (빼면 아무 제목) / not: 이 단어가 있으면 이 규칙은 건너뜀
+#   folder: VSCode 로 열 폴더  /  link: 평소 브라우저로 열 주소
+# 맞는 규칙이 없으면: 공부 과목 꼬리표 → study_system, 이름이 같은 기본 할 일 → 그곳, 그래도 없으면 대시보드가 물어본다.
+# 대시보드 '작업 곳 정하기…' 나 `bin/pa place <키> <폴더|링크>` 로 정한 것이 언제나 먼저다.
+rules:
+  - name: 퀴즈
+    words: [퀴즈 덱, 퀴즈 만들]
+    folder: ~/quiz_system_project
+  - name: 보고서
+    words: [보고서]
+    folder: ~/report

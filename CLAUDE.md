@@ -41,6 +41,8 @@
 - **할 일 추가·완료·제외는 `inbox.md` 를 고친다** (문법은 docs/usage.md). 저장하면 감시기가 반영한다.
   감시기가 꺼져 있을 수 있으니 고친 뒤 `bin/pa run` 을 실행한다.
 - `bin/pa list` 남은 항목과 키 / `bin/pa task <키>` 한 항목의 마감·Canvas 설명·보고서 파일·연결된 자료
+- `bin/pa place <키> [폴더|링크]` 할 일의 **작업 곳** (🗂 열기·블록 시작 때 열림, 짐작 규칙 `config/places.yaml`). inbox 에 할 일을 넣으면
+  `bin/pa place <키>` 로 짐작을 확인하고, '모름'이거나 틀리면 맞는 곳을 정한다. 어딘지 모르겠으면 사용자에게 묻는다
 - `bin/pa links [키]` 연결된 자료 (`link`/`unlink <키> <파일>` 로 바꾸기) / `bin/pa notices [--all]` 공지
 - `bin/pa pull` 내 git 저장소(`config/repos.yaml`)를 GitHub 과 대조해 내려받기 — 엔진은 켤 때 한 번 자동.
   휴대폰·클라우드 세션에서 고친 기록이 PC 로 들어온다. 갈라지면 '⚠️ 확인 필요' → 채팅에서 합친다

@@ -17,6 +17,7 @@
   bin/pa notices [--all]      새 공지 (읽지 않은 것; --all 은 최근 2주 전부) — 본문 앞부분과 🤖 요약
   bin/pa pdf <보고서.md>       제출용 A4 PDF 만들기 (쪽수 출력) → 탐색기에서 위치 보여 주기
   bin/pa reveal <파일>         탐색기에서 파일 위치 보기
+  bin/pa place <키> [폴더|링크] [--clear] [--open]   할 일의 작업하는 곳 (VSCode 폴더·링크) 보기·정하기 — 🗂 열기·블록 시작 때 열림
   bin/pa links [키]           연결된 자료 (키 없이: 자료가 연결된 할 일 전부)
   bin/pa link <키> <파일>...  자료 연결 (config/materials.yaml 범위 안, 최대 max_links) / unlink 로 빼기
   bin/pa lectures [과목] [--open N]   이번 주 강의 목록·열기
@@ -234,10 +235,33 @@ def cmd_task(conn, args):
             print("\n[Canvas 과제 설명]\n" + (jobs.assignment_text(t) or "(설명 없음)"))
         except Exception as e:
             print(f"\n[Canvas 과제 설명] 읽지 못함: {e}")
+    from pa import place
+    pl = place.guess(conn, t)
+    if t["kind"] not in ("lecture", "assignment") or pl:
+        print(f"작업 곳: {place.short(pl)} ({pl['why']})" if pl else "작업 곳: 모름 — bin/pa place <키> <폴더|링크>")
     files = links.get(conn, args.key)
     print("\n[연결된 자료]" + ("" if files else " 없음 — 📄 자료 창에서 고르거나 bin/pa link"))
     for x in files:
         print(("  ⚠️ 파일 없음 " if not x["exists"] else "  ") + x["p"])
+
+
+def cmd_place(conn, args):
+    """할 일의 작업하는 곳 보기 / 정하기 (폴더 또는 http 링크) / --clear 로 지우기 (pa/place.py)."""
+    from pa import place
+    row = conn.execute("SELECT * FROM tasks WHERE key = ?", (args.key,)).fetchone()
+    if not row:
+        sys.exit("할 일을 찾지 못함 — bin/pa list 의 맨 앞이 키")
+    try:
+        if args.clear:
+            place.set_place(conn, args.key)
+        elif args.target:
+            place.set_place(conn, args.key, "link" if args.target.startswith(("http://", "https://")) else "vscode", args.target)
+    except ValueError as e:
+        sys.exit(str(e))
+    p = place.guess(conn, dict(row))
+    print(f"{row['title']}\n  작업 곳: " + (f"{place.short(p)} ({'링크' if p['kind'] == 'link' else 'VSCode 폴더'}, {p['why']})" if p else "모름"))
+    if args.open and p:
+        print("  열었어요: " + place.open_place(p))
 
 
 def cmd_submit(conn, args):
@@ -426,6 +450,12 @@ def main():
     sp = sub.add_parser("task")
     sp.add_argument("key")
     sp.set_defaults(fn=cmd_task)
+    sp = sub.add_parser("place")
+    sp.add_argument("key")
+    sp.add_argument("target", nargs="?")
+    sp.add_argument("--clear", action="store_true")
+    sp.add_argument("--open", action="store_true")
+    sp.set_defaults(fn=cmd_place)
     sp = sub.add_parser("links")
     sp.add_argument("key", nargs="?")
     sp.set_defaults(fn=cmd_links)

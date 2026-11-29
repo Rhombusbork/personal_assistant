@@ -607,6 +607,7 @@ function primaryOf(t) {
   if (t.kind === "lecture" && t.url) return { act: "open", label: "▶ 수업 듣기", icon: "듣기", name: "수업 듣기" };
   if (t.kind === "assignment") return { act: "report", label: "✍ 보고서 작성", icon: "작성", name: "보고서 작성" };
   if ((t.kind === "quiz" || t.kind === "review") && t.url) return { act: "open", label: "▶ 퀴즈 풀기", icon: "풀기", name: "퀴즈 풀기" };
+  if (t.place && t.kind !== "lecture" && t.kind !== "assignment") return { act: "place-open", label: "🗂 열기", icon: "열기", name: "작업 곳 열기 — " + t.place.short };
   if (t.kind === "todo" && t.due) return { act: "report", label: "✍ 작성", icon: "작성", name: "작성" };
   return { act: "start", label: "⏱ 시작", icon: "시작", name: "시간 재기 시작" };
 }
@@ -627,6 +628,11 @@ function menuItems(t) {
                  : { act: "autosub-on", label: "📤 자동 제출 켜기", hint: "늦어도 마감 6시간 전 · 초안 없으면 AI" }); }
   if ((LIVE || MOB) && t.status === "open") { const fx = (D.plan || []).find(p => p.task === t.key && p.fixed && dt(p.end) > new Date());
     g[0].push({ act: "slot", label: "시간 정하기…", hint: fx ? `${label(ymd(fx.start))} ${hm(fx.start)} 정함` : "그 시각에 자동으로 열기" }); }
+  if (t.kind !== "lecture" && t.kind !== "assignment") {  // 작업하는 곳 (pa/place.py): 짐작·정한 VSCode 폴더나 링크, 모르면 묻기
+    if (t.place) g[0].push({ act: "place-open", label: "🗂 작업 곳 열기", hint: t.place.short, strong: P.act === "place-open" },
+                           { act: "place-pick", label: "작업 곳 바꾸기…", hint: t.place.why });
+    else g[0].push({ act: "place-pick", label: "🗂 작업 곳 정하기…", hint: "VSCode 폴더 또는 링크" });
+  }
   if (t.course) g[1].push({ act: "mat", label: "자료", hint: links(t).length ? `연결 ${links(t).length}` : "고르기" });
   if (t.kind === "lecture") g[1].push({ act: "sumfor", label: "내용정리", hint: AI() + " 사용" },
     { act: "workspace", label: "VSCode 작업 창", hint: "study_system" }, { act: "quizcopy", label: "퀴즈 요청 복사", hint: "채팅에 붙여 넣기" });
@@ -1712,9 +1718,11 @@ function defaultsHtml() {
 }
 // 폴더 입력 보조: 빈 칸을 누르면 후보(VSCode 최근 폴더·git 저장소), 치면 그 위치의 하위 폴더, Tab 으로 완성
 const DIR = { items: [], sel: -1, seq: 0 };
-const dirInput = () => document.querySelector('form[data-form="defaults"] input[name=target]');
+const DIR_FORMS = ["defaults", "place"];  // 폴더 칸이 있는 곳: 기본 할 일 · 작업 곳 정하기 창
+const dirInput = () => (!$("scrim").hidden && document.querySelector('#sheet form[data-form="place"] input[name=target]'))
+  || document.querySelector('form[data-form="defaults"] input[name=target]');
 function dirDraw() {
-  const L = $("dirList"); if (!L) return;
+  const L = dirInput()?.parentElement.querySelector(".dirlist"); if (!L) return;
   L.hidden = !DIR.open;
   L.innerHTML = DIR.items.length ? DIR.items.map((x, i) => `<button type="button" role="option" class="${i === DIR.sel ? "on" : ""}" data-dirpick="${esc(x.path)}"
     aria-selected="${i === DIR.sel}"><span>${esc(x.path)}</span>${x.why ? `<small>${esc(x.why)}</small>` : ""}</button>`).join("")
@@ -1731,15 +1739,15 @@ async function dirFetch(text) {
   DIR.loading = false; DIR.sel = -1; dirDraw();
 }
 const commonPrefix = a => a.reduce((p, s) => { let i = 0; while (i < p.length && i < s.length && p[i] === s[i]) i++; return p.slice(0, i); });
-function dirPick(path) { const inp = dirInput(); if (!inp) return; inp.value = path + "/"; DD.target = inp.value; inp.focus(); dirFetch(inp.value); }
+function dirPick(path) { const inp = dirInput(); if (!inp) return; inp.value = path + "/"; if (inp.form.dataset.form === "defaults") DD.target = inp.value; inp.focus(); dirFetch(inp.value); }
 document.addEventListener("focusin", e => { if (e.target === dirInput()) dirFetch(e.target.value); });
 document.addEventListener("input", e => {
-  const f = e.target.form; if (!f || f.dataset.form !== "defaults") return;
-  Object.assign(DD, { title: f.title.value, kind: f.kind.value, target: f.target.value });
+  const f = e.target.form; if (!f || !DIR_FORMS.includes(f.dataset.form)) return;
+  if (f.dataset.form === "defaults") Object.assign(DD, { title: f.title.value, kind: f.kind.value, target: f.target.value });
   if (e.target.name === "kind") { f.target.placeholder = f.kind.value === "link" ? "https://…" : "~/폴더 — 누르면 후보, 치면서 Tab 으로 완성"; DIR.open = false; dirDraw(); }
   if (e.target.name === "target") { clearTimeout(DIR.t); DIR.t = setTimeout(() => dirFetch(e.target.value), 120); }
 });
-document.addEventListener("change", e => { if (e.target.form?.dataset.form === "defaults" && e.target.name === "kind") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+document.addEventListener("change", e => { if (DIR_FORMS.includes(e.target.form?.dataset.form) && e.target.name === "kind") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 document.addEventListener("keydown", e => {
   const inp = dirInput(); if (e.target !== inp || !DIR.open) return;
   const n = DIR.items.length;
@@ -1750,7 +1758,7 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     if (DIR.sel >= 0 || n === 1) { dirPick(DIR.items[Math.max(0, DIR.sel)].path); return; }
     const p = commonPrefix(DIR.items.map(x => x.path));
-    if (p.length > inp.value.length) { inp.value = p; DD.target = p; dirFetch(p); }
+    if (p.length > inp.value.length) { inp.value = p; if (inp.form.dataset.form === "defaults") DD.target = p; dirFetch(p); }
   }
 }, true);
 document.addEventListener("mousedown", e => {  // 목록 안을 누를 때 칸이 포커스를 잃어 목록이 닫히지 않게
@@ -2195,6 +2203,26 @@ async function quizCopy(key) {
 }
 
 
+// 작업 곳 정하기: VSCode 폴더(후보·Tab 완성은 기본 할 일과 같은 칸) 또는 링크 → 저장하고 바로 열기
+function placeSheet(t) {
+  const p = t.place || {}, kind = p.kind || "vscode", saved = p.why === "정해 둔 곳";
+  openSheet(sheetTop(t.place ? "작업 곳 바꾸기" : "어디서 작업해요?", `${esc(t.title)}${t.place ? ` · 지금: ${esc(t.place.short)} (${esc(t.place.why)})` : " — 어디서 하는지 몰라서 물어봐요"}`) + `
+    <form data-form="place" data-key="${esc(t.key)}" style="margin-top:16px">
+      <div class="frow" style="flex-wrap:wrap;gap:8px">
+        <select class="field" name="kind" aria-label="종류" style="flex:0 1 160px"><option value="vscode">VSCode 폴더</option><option value="link" ${kind === "link" ? "selected" : ""}>링크</option></select>
+        <div class="dirbox" style="flex:1 1 260px"><input class="field" name="target" type="text" autocomplete="off" spellcheck="false" required data-autofocus value="${esc(p.target ? (kind === "vscode" ? p.short : p.target) : "")}"
+          placeholder="${kind === "link" ? "https://…" : "~/폴더 — 누르면 후보, 치면서 Tab 으로 완성"}" aria-label="폴더 경로 또는 링크" aria-autocomplete="list">
+          <div class="dirlist" role="listbox" hidden></div></div></div>
+      <p class="small" style="margin-top:8px">정해 두면 🗂 열기와 이 일의 계획 블록이 시작될 때 이곳을 열어요.</p>
+      <div class="confirm-acts">${saved ? `<button class="btn" type="button" data-act="place-clear" data-key="${esc(t.key)}">정한 것 지우기</button>` : `<button class="btn" type="button" data-ui="sheetclose">취소</button>`}
+        <button class="btn primary" type="submit">저장하고 열기</button></div></form>`);
+}
+document.addEventListener("submit", async e => {
+  if (e.target.dataset.form !== "place") return;
+  e.preventDefault();
+  const f = e.target, body = { key: f.dataset.key, kind: f.kind.value, target: f.target.value.trim() };
+  if (await run(() => api("place-set", body), r => r.message || "작업 곳을 정했어요")) { closeSheet(); load(); }
+});
 // 시간 정하기: 그 시각에 고정 (계획기가 옮기지 않음, 겹쳐도 됨). pkey = 시간표에서 고른 블록 (없으면 그 일의 첫 블록)
 function slotSheet(t, pkey) {
   const nowD = new Date(), blocks = (D.plan || []).filter(p => p.task === t.key && dt(p.end) > nowD);
@@ -2503,7 +2531,7 @@ document.addEventListener("click", async e => {
     await run(() => post("redo", { key, day }), day ? `${day === ymdOf(new Date()) ? "오늘" : label(day)} 계획에 넣습니다 — 마감 지남 표시는 그대로` : "하기 날짜를 취소했습니다");
     return;
   }
-  if (REMOTE && ["workspace", "relogin-ok", "glogin"].includes(act)) { toast("PC 화면에서만 되는 기능입니다"); return; }
+  if (REMOTE && ["workspace", "place-open", "place-pick", "relogin-ok", "glogin"].includes(act)) { toast("PC 화면에서만 되는 기능입니다"); return; }
   if (MOB && !["revive", "redo-today", "redo-set", "redo-clear", "redo-pick", "done", "ign-one", "ign-all-ok", "remove-ok", "open", "dotoday", "keep", "examadd", "examno", "unign", "ack", "gradeack", "clipnames", "openquiz", "mobset",
                "sync", "sumfor", "njob", "nread", "nreadall", "nopen"].includes(act)) {
     toast("이 기능은 PC 대시보드에서만 됩니다"); return;
@@ -2535,6 +2563,9 @@ document.addEventListener("click", async e => {
     return;
   }
   if (act === "workspace") { await run(() => api("workspace", { key }), r => r.message); return; }
+  if (act === "place-open") { const r = await run(() => api("place-open", { key })); if (r && r.ask && t) placeSheet(t); else if (r && r.message) toast(r.message); return; }
+  if (act === "place-pick" && t) { closeMenu(false); placeSheet(t); return; }
+  if (act === "place-clear") { closeSheet(); await run(() => api("place-set", { key, kind: "" }), r => r.message); load(); return; }
   if (act === "quizcopy") { await quizCopy(key); return; }
   if (act === "clipnames") { alert("연결된 자료 (파일은 PC 에 있음)\n\n" + ((D.links || {})[key] || []).join("\n")); return; }
   if (act === "sync") { await run(() => post("sync"), MOB ? "동기화를 PC 에 맡겼어요 — PC 가 켜지면 시작" : r => r.message || "Canvas 확인 시작"); return; }

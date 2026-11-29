@@ -3,6 +3,7 @@
   강의     → 강의 페이지 (평소 브라우저, 학교 로그인이 남아 있는 곳) + 플레이어 ▶ 누르기 (pa/autoplay.py)
   퀴즈     → Canvas 퀴즈 페이지 / 퀴즈 복습 → 퀴즈 앱
   과제     → 미리 써 둔 초안 파일 + 탐색기(파일 선택된 채) + Canvas 제출 페이지
+  직접 넣은 할 일 → 작업하는 곳 (VSCode 폴더 또는 링크, pa/place.py). 모르는 곳이면 열지 않는다
 
 - 과제 초안은 블록 draft_hours_before 시간 전에 미리 쓴다 (대시보드 ✍ 와 같은 작업, 그때는 열지 않음).
 - 이 모듈은 여는 것까지만 한다. 강의 시청·퀴즈 풀이는 사용자가 한다. 과제 제출은 자동 제출 대상이면 pa/autosubmit.py 가,
@@ -20,7 +21,7 @@ from pa import db, osutil
 from pa.config import load_timetable
 from pa.model import parse_dt
 
-DEFAULTS = {"lecture": True, "play": True, "quiz": True, "assignment": True, "draft_hours_before": 3, "late_limit_minutes": 15,
+DEFAULTS = {"lecture": True, "play": True, "quiz": True, "assignment": True, "todo": True, "draft_hours_before": 3, "late_limit_minutes": 15,
             "watch": True, "idle_seconds": 120, "speed": {}, "exam_check_minutes": 30}
 
 
@@ -45,8 +46,12 @@ def _blocks(conn):
 
 def open_task(conn, task):
     """그 일을 연다. 무엇을 열었는지 목록으로 돌려준다."""
-    from pa import jobs, materials, quiz
+    from pa import jobs, materials, place, quiz
     opened = []
+    if task["kind"] not in ("lecture", "assignment"):
+        p = place.guess(conn, task)
+        if p:
+            opened.append(place.open_place(p))
     if task["kind"] == "assignment":
         path = jobs.report_path(task, conn) if task["source"] == "canvas" else None
         if path and path.exists():
@@ -157,12 +162,14 @@ def check(conn, t_now, opener=open_task, viewing=True):
     c = cfg()
     if not c:
         return []
-    from pa import jobs
+    from pa import jobs, place
     late = timedelta(minutes=int(c["late_limit_minutes"]))
     draft_before = timedelta(hours=float(c["draft_hours_before"] or 0))
     done = []
     for pkey, start, end, task in _blocks(conn):
         if not _kind_on(c, task["kind"]):
+            continue
+        if task["kind"] == "todo" and not place.guess(conn, task):  # 어디서 하는지 모르는 일은 열 것이 없음
             continue
         if (draft_before and task["kind"] == "assignment" and task["source"] == "canvas"
                 and start - draft_before <= t_now < start and not db.get_meta(conn, "autodraft:" + task["key"])):
