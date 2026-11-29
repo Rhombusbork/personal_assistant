@@ -46,8 +46,11 @@
   휴대폰·클라우드 세션에서 고친 기록이 PC 로 들어온다. 갈라지면 '⚠️ 확인 필요' → 채팅에서 합친다
 - `bin/pa lectures [과목] [--open N]` 강의 열기 / `bin/pa google-login` Google 캘린더 다시 로그인 (사용자 요청 때만)
 - 데이터: `data/pa.db` (SQLite, events 표가 자동 기록)
-- 대시보드 http://localhost:8765 — 엔진(`bin/pa watch`) 안의 서버. 보고서 초안·자료 요약·공지 정리는
-  대시보드 버튼 → 에이전트 작업(`pa/jobs.py` → `pa/ai.py`: `.env` 의 `PA_AI` 에 따라 `claude -p` 또는 `codex exec`). 엔진은 그 밖에는 AI 를 쓰지 않는다
+- `bin/pa submit <키> [파일] [--yes]` Canvas 과제 제출 (점검 → PDF → 올리기 → 다시 읽어 확인). 사용자가 내라고 하면 이걸로 낸다.
+  정한 과제는 엔진이 자동 제출도 한다 (`pa/autosubmit.py`, docs/usage.md '자동 제출')
+- 대시보드 http://localhost:8765 — 엔진(`bin/pa watch`) 안의 서버. AI 는 에이전트 작업(`pa/jobs.py` → `pa/ai.py`: `.env` 의 `PA_AI` 에 따라
+  `claude -p` 또는 `codex exec`)으로만 쓴다: 대시보드 버튼(보고서 초안·자료 요약·공지 정리), 블록 전 미리 쓰는 초안·자동 제출 초안,
+  퀴즈 도움, 고급 예약의 AI 지시. 이 작업들은 PC 대시보드가 열려 있을 때만 돈다 (2026-11-26 사용자가 정함). 그 밖의 확인·계획·알림은 코드만
 - LearningX(강의 플랫폼)는 `bin/pa browser login` 으로 저장한 로그인으로 데이터 API를 읽고, 필요하다면 자동으로 로그인한다.
   로그인이 끊기면 `.env` 의 `PA_SCHOOL_ID`·`PA_SCHOOL_PW` 로 엔진이 안 보이는 브라우저에서 자동 로그인한다 (30분에 한 번까지,
   2026-11-16 사용자가 정함 — 평소 브라우저의 강의 콘텐츠 로그인이 끊길 수 있음을 알고 고름). 계정이 없거나 실패하면 대시보드 버튼·`bin/pa browser login`
@@ -61,7 +64,7 @@
 |---|---|---|
 | 오늘 뭐 해 · 할 일 추가/완료/제외 · 시험 날짜 · 공지 | 채팅 `today` | TODAY.md, inbox.md, `bin/pa notices` |
 | 강의 공부 · 질문 · 기록 · 자료 요약 | 채팅 `study` | ~/study_system/CLAUDE.md, 연결된 자료, materials/<과목>/요약/ |
-| 보고서·과제 초안 | 대시보드 ✍ (초안) → 채팅 `assignment` (다듬기) | ~/report/CLAUDE.md, `bin/pa task <키>` |
+| 보고서·과제 초안·제출 | 대시보드 ✍ (초안) → 채팅 `assignment` (다듬기) → `bin/pa submit` | ~/report/CLAUDE.md, `bin/pa task <키>` |
 | 퀴즈 만들기 | 대시보드 🧩 로 요청 복사 → 채팅 `quiz` | 퀴즈 프로젝트 CLAUDE.md·QUIZ_PLANNING_METHOD.md·과목 PLAN |
 | 자료 고르기 (할 일마다) | 대시보드 📄 자료 창 (Claude 안 씀) | config/materials.yaml, docs/usage.md '자료 연결' |
 | 규칙 바꾸기 (요일·시간·알림·범위·과목) | 채팅 `rules` — 확인받고 설정 파일만 고침 | config/*.yaml |

@@ -5,7 +5,8 @@
   과제     → 미리 써 둔 초안 파일 + 탐색기(파일 선택된 채) + Canvas 제출 페이지
 
 - 과제 초안은 블록 draft_hours_before 시간 전에 미리 쓴다 (대시보드 ✍ 와 같은 작업, 그때는 열지 않음).
-- 여는 것까지만 한다. 강의 시청·퀴즈 풀이·제출은 사용자가 한다.
+- 이 모듈은 여는 것까지만 한다. 강의 시청·퀴즈 풀이는 사용자가 한다. 과제 제출은 자동 제출 대상이면 pa/autosubmit.py 가,
+  아니면 사용자가 (대시보드 📤 · 채팅 bin/pa submit).
 - PC 가 꺼져 있으면 아무것도 안 한다 (휴대폰에는 Google Calendar 블록 알림이 간다: reminders.plan_minutes_before).
 - 노트북이 자다가 늦게 깨면 late_limit_minutes 안일 때만 연다. 그보다 늦으면 열지 않고 기록만 (autoopen_missed).
 - 블록마다 한 번만 (meta 'autoopen:<계획 키>:<시작>').

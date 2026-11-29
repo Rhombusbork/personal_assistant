@@ -267,7 +267,8 @@ powershell -ExecutionPolicy Bypass -File "$HOME\personal_assistant\scripts\windo
      / **🗂 VSCode 작업 창** (report 폴더를 VSCode 새 창으로 + 보고서 파일 — 그 창의 Claude 는 report 글쓰기 규칙을 따름)
   - 강의 줄의 **🗂**: study_system 을 VSCode 새 창으로 (번호가 맞는 내 노트가 있으면 함께)
   - 보고서 파일이 생기면 **Windows 탐색기가 그 파일을 선택한 채 열린다**. ✍ 창의 **📄 PDF 만들기** (A4, 쪽수 알려 줌) · **📂 위치**
-- Claude 는 위 버튼을 눌렀을 때만 쓴다. 🤖 작업 칸에 몇 번 썼는지 표시
+- Claude 는 위 버튼을 눌렀을 때, 그리고 정해 둔 자동 작업(블록 전 미리 초안 · 자동 제출 초안 · 퀴즈 도움 · 예약한 AI 지시)에서만 쓴다.
+  모두 PC 대시보드가 열려 있을 때만 돈다 (위 '엔진'). 🤖 작업 칸에 몇 번 썼는지 표시
 
 ## 휴대폰에서 보기·입력 (GitHub Pages)
 
