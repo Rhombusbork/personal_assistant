@@ -46,9 +46,9 @@ while ((Get-Date) -lt $end) {
   Start-Sleep -Milliseconds 1500
   $portal = Wins | Where-Object { $_.Current.Name.Contains('제주대학교 포털') -and $_.Current.Name.Contains('로그인') } | Select-Object -First 1
   $first = Wins | Where-Object { $_.Current.Name.Contains('제주대학교 로그인') } | Select-Object -First 1
-  if ($submitted) {
-    if (-not $portal -and -not $first) { 'ok'; exit }
-    continue
+  if ($submitted -or $seen) {
+    if (-not $portal -and -not $first) { if ($submitted) { 'ok' } else { 'auto' }; exit }  # auto: 포털 로그인이 살아 있어 저절로 넘어감
+    if ($submitted) { continue }
   }
   if ($first) {
     $seen = $true
@@ -84,7 +84,7 @@ def _account():
 
 
 def login_if_needed(url, wait=15, log=print):
-    """링크를 연 직후 부른다. 'none'(이미 로그인) · 'ok'(로그인하고 다시 엶) · 'fail' · 'stuck' · 'skip'."""
+    """링크를 연 직후 부른다. 'none'(이미 로그인) · 'ok'(로그인하고 다시 엶) · 'auto'(저절로 다시 로그인됨, 다시 엶) · 'fail' · 'stuck' · 'skip'."""
     if not (osutil.IS_WSL or osutil.IS_WINDOWS) or not _school(url) or "PYTEST_CURRENT_TEST" in os.environ:
         return "skip"
     uid, pw = _account()
@@ -106,7 +106,9 @@ def login_if_needed(url, wait=15, log=print):
         res = "fail"
     finally:
         _LOCK.release()
-    if res == "ok":
+    if res == "auto":
+        osutil.open_url(url)  # 로그인 화면을 거쳐 첫 화면으로 갔으니 원래 링크를 다시
+    elif res == "ok":
         STAMP.unlink(missing_ok=True)
         osutil.open_url(url)
         log("🔑 브라우저 학교 로그인 — 다시 열었습니다")
