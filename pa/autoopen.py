@@ -64,7 +64,9 @@ def open_task(conn, task):
             opened.append("퀴즈 도움")
     url = quiz.cfg()["url"] if task["kind"] == "review" else task["url"]
     if url:
-        osutil.open_url(url)
+        from pa import weblogin
+        from pa.pipeline import log as _log
+        weblogin.open_url(url, log=_log)  # 학교 로그인이 끊겨 있으면 대신 로그인
         opened.append("제출 페이지" if task["kind"] == "assignment" else "페이지")
     if url and task["kind"] == "lecture" and (cfg() or {}).get("play"):
         threading.Thread(target=_play, args=(task["title"], task.get("_end"), task.get("course", "")), daemon=True).start()

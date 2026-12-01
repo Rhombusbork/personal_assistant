@@ -29,7 +29,8 @@ def week_items(course, week):
 
 
 def open_in_browser(url):
-    osutil.open_url(url)  # 평소 브라우저 (이미 로그인된 세션 사용)
+    from pa import weblogin
+    weblogin.open_url(url, wait=True)  # 평소 브라우저 — 학교 로그인이 끊겨 있으면 대신 로그인
 
 
 def main():

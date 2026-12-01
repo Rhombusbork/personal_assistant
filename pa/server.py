@@ -74,6 +74,13 @@ PHONE_ACTIONS = {"/api/sync", "/api/job/report", "/api/job/summary-for", "/api/j
 PHONE_HTTP = {"/api/move", "/api/unslot", "/api/habit-done", "/api/habit-add", "/api/replan"}  # 휴대폰 대기열 → 이 PC 서버에 그대로 (inbox·계획을 바꾸는 요청)
 
 
+def _open_school(url):
+    """평소 브라우저로 열기 + 학교 로그인이 끊겨 있으면 대신 로그인 (pa/weblogin.py)."""
+    from pa import weblogin
+    from pa.pipeline import log
+    weblogin.open_url(url, log=log)
+
+
 def tailscale_name():
     """이 PC 의 Tailscale 주소 (예: mypc.tail1234.ts.net). Tailscale 이 없거나 꺼져 있으면 ''."""
     import shutil
@@ -544,7 +551,7 @@ def side_action(action, body, remote=False, applied=None):
             row = conn.execute("SELECT * FROM tasks WHERE key = ?", (body["key"],)).fetchone()
             if not row or not row["url"]:
                 raise ValueError("열 수 있는 링크가 없음")
-            osutil.open_url(row["url"])  # 평소 브라우저 (학교 로그인 유지)
+            _open_school(row["url"])  # 평소 브라우저 (학교 로그인 유지)
             if row["kind"] == "quiz":
                 from pa import quizhelp
                 quizhelp.start(conn, dict(row))  # 이제부터 찍은 스크린샷 → AI 풀이
@@ -570,7 +577,7 @@ def side_action(action, body, remote=False, applied=None):
             if not it:
                 raise ValueError("없는 기본 할 일")
             if it["kind"] == "link":
-                osutil.open_url(it["target"])
+                _open_school(it["target"])
             elif not materials.vscode_folder(it["target"]):
                 raise ValueError("VSCode 를 찾지 못했습니다 — VSCode 창이 하나라도 열려 있어야 합니다")
             return {"ok": True}
@@ -775,7 +782,7 @@ def side_action(action, body, remote=False, applied=None):
         if action == "/api/notice/open":
             row = conn.execute("SELECT url FROM notices WHERE id = ?", (str(body["id"]),)).fetchone()
             if row and row["url"]:
-                osutil.open_url(row["url"])
+                _open_school(row["url"])
             return {"ok": True}
         if action == "/api/suggest/dismiss":
             sugg = [x for x in json.loads(db.get_meta(conn, "notice_suggestions") or "[]") if x["key"] != body["key"]]

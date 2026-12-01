@@ -206,7 +206,8 @@ def run_action(conn, r, occ):
     if act == "open_link":
         target = str(a["target"]).strip()
         if re.match(r"https?://", target):
-            osutil.open_url(target)
+            from pa import weblogin
+            weblogin.open_url(target)
             return "링크 열기"
         folder = Path(target).expanduser()
         if not folder.is_dir():
