@@ -12,7 +12,7 @@ import time
 import traceback
 from datetime import datetime, timedelta
 
-from pa import collect_canvas, db, deadlines, inbox, jobs, learningx, materials, mobile, osutil, peer, plan, portal, quiz, render, server
+from pa import collect_canvas, db, deadlines, hra_watch, inbox, jobs, learningx, materials, mobile, osutil, peer, plan, portal, quiz, render, server
 from pa.canvas import CanvasAuthError
 from pa.config import ROOT
 from pa.gcal import GoogleAuthError, get_service
@@ -78,6 +78,9 @@ def _run(full, force_plan, quick=False):
             steps.append(f"휴대폰 입력 {n}")
         warns = step("inbox", lambda: inbox.sync(conn))
         steps.append(f"inbox{' ⚠️' + str(len(warns)) if warns else ''}")
+        n = step("HRA 수집", lambda: hra_watch.check(conn))  # 30분에 한 번, GitHub 에서 모아보기 수집 상태
+        if n:
+            steps.append(f"HRA 수집 ⚠️{n}")
         n = step("퀴즈 기록", lambda: quiz.sync(conn))
         if n:
             steps.append(f"퀴즈 기록 +{n}")
