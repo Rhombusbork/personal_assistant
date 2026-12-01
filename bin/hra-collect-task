@@ -1,0 +1,4 @@
+#!/bin/sh
+# Windows 작업 스케줄러("HRA 모아보기 수집 HHMM")가 부르는 예비 실행 (2026-12-01).
+# 비서 엔진이 꺼져 있을 때 대신 학교 사이트 수집을 한다. PC 가 3시간 안에 이미 모았으면 그냥 끝난다.
+exec "$HOME/hra/companywork/collector/pc_collect.sh" --if-due >> "$(dirname "$0")/../data/hra_collect.log" 2>&1

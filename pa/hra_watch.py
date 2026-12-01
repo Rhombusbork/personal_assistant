@@ -20,6 +20,7 @@ WORKFLOW = "collect.yml"
 EVERY_MIN = 30
 STALE_H = 9          # 하루 4번(07·12·17·22시) 도는 게 정상. 9시간 넘게 없으면 알림
 ISSUE_TITLE = "자동 수집 실패"
+SCHOOL_STALE_H = 12   # 학교 공지(PC 수집)가 이만큼 묵으면 알림 (하루 4번 중 두 번 넘게 빠짐)
 
 
 def _get(path):
@@ -56,6 +57,18 @@ def found(now=None):
     done = [r for r in runs if r.get("status") == "completed"]
     if done and done[0].get("conclusion") == "failure" and not out:
         out.append((f"fail|{done[0]['id']}", f"HRA 모아보기: 마지막 정기 수집({_kst(done[0]['created_at']):%m/%d %H:%M})이 실패했어요 — {done[0]['html_url']} [ack:auto]"))
+    # 12/1 부터 학교 공지는 PC 가 모은다. 사이트 데이터의 학교 수집 시각(school_at)이 SCHOOL_STALE_H 넘게 묵었으면 알림
+    try:
+        req = urllib.request.Request(f"https://raw.githubusercontent.com/{REPO}/main/site/data/items.json", headers={"User-Agent": "pa"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            at = json.loads(r.read().decode("utf-8")).get("school_at")
+        if at:
+            h = (now - datetime.fromisoformat(at)).total_seconds() / 3600
+            if h > SCHOOL_STALE_H:
+                out.append((f"school|{at[:13]}", f"HRA 모아보기: 학교 공지가 {int(h)}시간째 안 바뀌었어요 (마지막 {datetime.fromisoformat(at):%m/%d %H:%M}). "
+                            f"PC 수집 기록 personal_assistant/data/hra_collect.log [ack:auto]"))
+    except Exception:
+        pass
     if runs:
         last = _kst(runs[0]["created_at"])
         h = (now - last).total_seconds() / 3600
