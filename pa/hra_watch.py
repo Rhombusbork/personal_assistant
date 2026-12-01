@@ -6,6 +6,8 @@
   2) 마지막 정기 수집이 실패했다
   3) 정기 수집이 STALE_H 시간 넘게 안 돌았다 (GitHub 가 예약 실행을 건너뛸 때)
 - 인터넷이 안 되면 조용히 넘어간다 (지난 경고는 그대로).
+- 새 문제는 Google Calendar '마감 알림' 캘린더에 2분 뒤 0분짜리 일정 + 알림으로도 넣는다 (휴대폰 캘린더 앱이 울림).
+  문제 하나에 한 번만 (meta 'hra_alerted' 에 키를 남김). 2026-12-01 사용자 요청.
 """
 import json
 import urllib.request
@@ -33,6 +35,12 @@ def _kst(iso):
 
 def warnings(now=None):
     """→ 경고 문장 목록. GitHub 를 못 읽으면 None"""
+    w = found(now)
+    return None if w is None else [t for _, t in w]
+
+
+def found(now=None):
+    """→ [(키, 경고 문장)]. 키는 같은 문제를 두 번 알리지 않으려고 쓴다. GitHub 를 못 읽으면 None"""
     now = now or datetime.now(timezone.utc).astimezone()
     try:
         issues = _get(f"issues?state=open&per_page=20")
@@ -43,17 +51,17 @@ def warnings(now=None):
     site = f"https://github.com/{REPO}"
     for i in issues:
         if ISSUE_TITLE in (i.get("title") or "") and "pull_request" not in i:
-            out.append(f"HRA 모아보기: '{ISSUE_TITLE}' 이슈가 열려 있어요 ({_kst(i['updated_at']):%m/%d %H:%M} 갱신) — {i['html_url']} [ack:auto]")
+            out.append((f"issue|{i['number']}", f"HRA 모아보기: '{ISSUE_TITLE}' 이슈가 열려 있어요 ({_kst(i['updated_at']):%m/%d %H:%M} 갱신) — {i['html_url']} [ack:auto]"))
             break
     done = [r for r in runs if r.get("status") == "completed"]
     if done and done[0].get("conclusion") == "failure" and not out:
-        out.append(f"HRA 모아보기: 마지막 정기 수집({_kst(done[0]['created_at']):%m/%d %H:%M})이 실패했어요 — {done[0]['html_url']} [ack:auto]")
+        out.append((f"fail|{done[0]['id']}", f"HRA 모아보기: 마지막 정기 수집({_kst(done[0]['created_at']):%m/%d %H:%M})이 실패했어요 — {done[0]['html_url']} [ack:auto]"))
     if runs:
         last = _kst(runs[0]["created_at"])
         h = (now - last).total_seconds() / 3600
         if h > STALE_H:
-            out.append(f"HRA 모아보기: 정기 수집이 {int(h)}시간째 안 돌았어요 (마지막 {last:%m/%d %H:%M}). "
-                       f"GitHub 가 예약 실행을 건너뛰는 중일 수 있어요 — {site}/actions [ack:auto]")
+            out.append((f"stale|{runs[0]['id']}", f"HRA 모아보기: 정기 수집이 {int(h)}시간째 안 돌았어요 (마지막 {last:%m/%d %H:%M}). "
+                        f"GitHub 가 예약 실행을 건너뛰는 중일 수 있어요 — {site}/actions [ack:auto]"))
     return out
 
 
@@ -67,12 +75,38 @@ def check(conn, force=False):
                 return None
         except ValueError:
             pass
-    w = warnings()
+    w = found()
     db.set_meta(conn, "hra_checked_at", now.isoformat(timespec="seconds"))
     if w is None:
         return None
-    db.set_meta(conn, "hra_warnings", "\n".join(w))
+    db.set_meta(conn, "hra_warnings", "\n".join(t for _, t in w))
+    alerted = [k for k in (db.get_meta(conn, "hra_alerted") or "").split("\n") if k]
+    new = [(k, t) for k, t in w if k not in alerted]
+    if new:
+        alert_calendar(new)          # 실패하면(구글 로그인 등) 예외 → 다음 확인 때 다시
+        db.set_meta(conn, "hra_alerted", "\n".join((alerted + [k for k, _ in new])[-50:]))
     return len(w)
+
+
+def alert_calendar(new, service=None):
+    """'마감 알림' 캘린더에 지금(+2분) 울리는 0분짜리 일정. 휴대폰 Google Calendar 앱이 알려 준다"""
+    from datetime import timedelta
+    from pa.deadlines import REMIND_NAME, TZ
+    from pa.gcal import get_or_create_calendar, get_service
+    service = service or get_service()
+    cal = get_or_create_calendar(service, REMIND_NAME, TZ)
+    at = (datetime.now().astimezone() + timedelta(minutes=2)).isoformat(timespec="seconds")
+    for k, t in new:
+        text = t.replace(" [ack:auto]", "")
+        head, _, link = text.partition(" — ")
+        service.events().insert(calendarId=cal, body={
+            "summary": "⚠️ " + head[:90],
+            "start": {"dateTime": at, "timeZone": TZ}, "end": {"dateTime": at, "timeZone": TZ},
+            "description": text,
+            "transparency": "transparent",
+            "extendedProperties": {"private": {"pa_source": "hra_alert", "pa_key": k}},
+            "reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]},
+        }).execute()
 
 
 if __name__ == "__main__":
