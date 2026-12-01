@@ -72,7 +72,7 @@ def today_md(conn):
          ""]
 
     # 주의할 것
-    warns = [w for k in ("inbox_warnings", "repo_warnings", "hra_warnings") for w in (db.get_meta(conn, k) or "").split("\n") if w]
+    warns = [w for k in ("inbox_warnings", "repo_warnings", "hra_warnings", "hra_pc_warning") for w in (db.get_meta(conn, k) or "").split("\n") if w]
     warns += portal_warnings(conn) + peer_notes(conn) + [f"습관 줄을 읽지 못함: {w}" for w in habits.load()[1]]
     failed = [tasks[k] for k in (db.get_meta(conn, "plan_failed") or "").split(",") if k in tasks]
     if warns or failed:
@@ -208,7 +208,7 @@ def dashboard_data(conn):
         d = r["ts"][:10]
         done_by_day[d] = done_by_day.get(d, 0) + 1
 
-    warns = [w for k in ("inbox_warnings", "repo_warnings", "hra_warnings") for w in (db.get_meta(conn, k) or "").split("\n") if w]
+    warns = [w for k in ("inbox_warnings", "repo_warnings", "hra_warnings", "hra_pc_warning") for w in (db.get_meta(conn, k) or "").split("\n") if w]
     warns += portal_warnings(conn) + peer_notes(conn)
     if db.get_meta(conn, "last_error"):
         warns.append(f"마지막 동기화 문제: {db.get_meta(conn, 'last_error')} (자세한 내용: data/pa.log)")

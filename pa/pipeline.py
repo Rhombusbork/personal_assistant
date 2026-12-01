@@ -12,7 +12,7 @@ import time
 import traceback
 from datetime import datetime, timedelta
 
-from pa import collect_canvas, db, deadlines, hra_watch, inbox, jobs, learningx, materials, mobile, osutil, peer, plan, portal, quiz, render, server
+from pa import collect_canvas, db, deadlines, hra_collect, hra_watch, inbox, jobs, learningx, materials, mobile, osutil, peer, plan, portal, quiz, render, server
 from pa.canvas import CanvasAuthError
 from pa.config import ROOT
 from pa.gcal import GoogleAuthError, get_service
@@ -81,6 +81,9 @@ def _run(full, force_plan, quick=False):
         n = step("HRA 수집", lambda: hra_watch.check(conn))  # 30분에 한 번, GitHub 에서 모아보기 수집 상태
         if n:
             steps.append(f"HRA 수집 ⚠️{n}")
+        k = step("HRA PC 수집", lambda: hra_collect.check(conn, ai=bool(server.viewer_count())))  # 하루 4번, 학교 사이트는 PC 가
+        if k:
+            steps.append(f"HRA PC 수집 시작 {k[-5:]}")
         n = step("퀴즈 기록", lambda: quiz.sync(conn))
         if n:
             steps.append(f"퀴즈 기록 +{n}")
