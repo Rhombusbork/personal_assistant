@@ -54,8 +54,12 @@ def main():
         items = [i for i in items if i.get("html_url")]
         if not 1 <= args.open <= len(items):
             raise SystemExit("번호가 범위를 벗어났습니다.")
-        print("열기:", items[args.open - 1]["title"])
-        open_in_browser(items[args.open - 1]["html_url"])
+        item = items[args.open - 1]
+        print("열기:", item["title"])
+        open_in_browser(item["html_url"])
+        if item["type"] == "ExternalTool":  # 강의면 ▶ + 이어보기 '예' (엔진 자동 열기와 같게)
+            from pa import autoplay
+            autoplay.play_when_ready(item["title"], log=print)
         return
 
     for c in courses:

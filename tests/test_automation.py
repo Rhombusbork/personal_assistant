@@ -25,7 +25,7 @@ def test_continue_button_only_when_user_is_there(monkeypatch):
     monkeypatch.setattr(autoplay, "tab_open", lambda t: True)
     monkeypatch.setattr(autoplay.time, "sleep", lambda s: clock.update(t=clock["t"] + timedelta(seconds=s)))
     monkeypatch.setattr("pa.model.now", lambda: clock["t"])
-    monkeypatch.setattr(autoplay, "press", lambda title, names, dry=False: "found" if dry else pressed.append(names[0]) or "invoked")
+    monkeypatch.setattr(autoplay, "press", lambda title, names, dry=False, need="": "none" if need else "found" if dry else pressed.append(names[0]) or "invoked")
     monkeypatch.setattr(autoplay, "idle_seconds", lambda: 30)          # 자리에 있음 → 누름
     autoplay.watch("17강", clock["t"] + timedelta(minutes=2), alert=alerts.append)
     assert pressed and pressed[0] in autoplay.CONTINUE and not alerts

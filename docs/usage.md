@@ -238,6 +238,8 @@ powershell -ExecutionPolicy Bypass -File "$HOME\personal_assistant\scripts\windo
   누른다 (Windows 접근성 기능, 마우스 위치를 짐작하지 않음). 못 찾으면 안 누름. 소리까지 나려면 브라우저에서 학교
   사이트 자동 재생을 허용한다 (Firefox: 주소창 왼쪽 아이콘 → 자동 재생 → 오디오 및 비디오 허용).
   직접 시험: `.venv/bin/python -m pa.autoplay --find <강의 제목>` (찾기만)
+- **이어서 보기**: ▶ 뒤 "이전에 시청했던 …부터 이어서 보시겠습니까?" 가 뜨면 '예' (그 글귀가 창에 보일 때만, 블록 동안에도).
+- `bin/pa lectures <과목> --open N` 으로 강의를 열어도 똑같이 ▶ + 이어서 보기 '예' 까지 한다 (엔진 자동 열기와 같은 `play_when_ready`).
 - 블록마다 한 번만 연다. 이미 끝낸 일은 안 연다. 노트북이 늦게 깨면 `late_limit_minutes`(기본 15분) 안일 때만 열고,
   더 늦으면 열지 않고 기록만 남긴다.
 - 켜고 끄기: `config/timetable.yaml` 의 `auto_open` (`enabled`, 종류별 `lecture`·`quiz`·`assignment`). 채팅에서 "자동 열기 꺼줘"도 된다.

@@ -12,6 +12,7 @@ Windows·WSL 에서만 (리눅스·Mac 은 건너뜀).
   - "계속 보시겠습니까?" 같은 확인 버튼이 뜨면: 내가 최근 2분 안에 키보드·마우스를 썼으면(자리에 있음) 눌러 주고,
     자리에 없으면 누르지 않고 그 창을 앞으로 + 대시보드 알림 (자리 비운 동안 출석을 채우지 않음)
   - 배속: config auto_open.speed 에 과목별로 적으면 재생 뒤 그 배속 버튼을 찾아 누름 (버튼 이름을 못 찾으면 그대로)
+  - "이전에 시청했던 …부터 이어서 보시겠습니까?" 가 뜨면 '예' (그 글귀가 보일 때만 — 2026-12-06 사용자가 정함)
   - 탭을 닫으면 그만 지켜봄.  확인: python -m pa.autoplay --list <강의 제목>  (그 창의 버튼 이름 목록)
 """
 import base64
@@ -29,6 +30,7 @@ $want = '__TITLE__'
 $names = @(__NAMES__)
 $list = $__LIST__
 $dry = $__DRY__
+$need = '__NEED__'
 $A = [Windows.Automation.AutomationElement]
 $wins = $A::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) |
   Where-Object { $_.Current.ClassName -in @('MozillaWindowClass', 'Chrome_WidgetWin_1') -and $_.Current.Name.Contains($want) }
@@ -42,6 +44,11 @@ foreach ($w in $wins) {
   if (-not $dry) {
     if ([W.M]::IsIconic($h)) { [W.M]::ShowWindow($h, 9) | Out-Null; Start-Sleep -Milliseconds 800 }  # 최소화돼 있으면 화면에 띄움
     [W.M]::SetForegroundWindow($h) | Out-Null
+  }
+  if ($need) {  # 이 글귀가 화면에 있을 때만 (예: '이어서 보시겠습니까' 확인창의 '예')
+    $txt = $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+      Where-Object { -not $_.Current.IsOffscreen -and $_.Current.Name -and $_.Current.Name.Contains($need) }
+    if (-not $txt) { continue }
   }
   $cond = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
   foreach ($b in $w.FindAll([Windows.Automation.TreeScope]::Descendants, $cond)) {
@@ -65,11 +72,12 @@ def _key(title):
     return title.strip()[:20].replace("'", "''")
 
 
-def press(title, names, dry=False):
-    """그 강의 창에서 이름이 names 중 하나인 버튼을 누른다 (누를 때는 창을 앞으로). 'invoked' · 'clicked' · 'none' · 'skip' (dry → 'found')."""
+def press(title, names, dry=False, need=""):
+    """그 강의 창에서 이름이 names 중 하나인 버튼을 누른다 (누를 때는 창을 앞으로). 'invoked' · 'clicked' · 'none' · 'skip' (dry → 'found').
+    need 를 주면 그 글귀가 창에 보일 때만 누른다 ('예' 같은 흔한 이름의 버튼을 엉뚱하게 누르지 않게)."""
     if not (osutil.IS_WSL or osutil.IS_WINDOWS):
         return "skip"
-    script = (SCRIPT.replace("__TITLE__", _key(title)).replace("__NAMES__", ", ".join("'" + n.replace("'", "''") + "'" for n in names))
+    script = (SCRIPT.replace("__TITLE__", _key(title)).replace("__NEED__", need.replace("'", "''")).replace("__NAMES__", ", ".join("'" + n.replace("'", "''") + "'" for n in names))
               .replace("__DRY__", "true" if dry else "false").replace("__LIST__", "false"))
     out = _ps(script)
     return out[-1] if out else "none"
@@ -84,7 +92,7 @@ def buttons(title):
     """그 강의 창에 보이는 버튼 이름 목록 (배속·확인 버튼 이름을 알아낼 때)."""
     if not (osutil.IS_WSL or osutil.IS_WINDOWS):
         return []
-    script = SCRIPT.replace("__TITLE__", _key(title)).replace("__NAMES__", "''").replace("__DRY__", "true").replace("__LIST__", "true")
+    script = SCRIPT.replace("__TITLE__", _key(title)).replace("__NEED__", "").replace("__NAMES__", "''").replace("__DRY__", "true").replace("__LIST__", "true")
     return sorted({l[4:] for l in _ps(script) if l.startswith("BTN ")})
 
 
@@ -106,6 +114,8 @@ def idle_seconds():
 
 
 CONTINUE = ("계속 보기", "계속 시청", "계속 학습", "계속 학습하기", "이어서 보기", "이어 보기", "계속하기", "Continue", "계속")
+RESUME_TEXT = "이어서 보시겠습니까"  # "이전에 시청했던 49:44부터 이어서 보시겠습니까?" → 예
+RESUME_BTN = ("예", "Yes")
 SPEED_BTN = ("재생 속도", "배속", "속도", "Playback speed", "Speed")
 
 
@@ -141,8 +151,29 @@ def tab_open(title):
     return any(key in t for t in tabs) if tabs else None
 
 
+def press_resume(title):
+    """'이어서 보시겠습니까?' 확인창이 떠 있으면 '예'. 'invoked' · 'clicked' · 'none' · 'skip'."""
+    try:
+        return press(title, RESUME_BTN, need=RESUME_TEXT)
+    except (OSError, subprocess.TimeoutExpired):
+        return "none"
+
+
+def resume_if_asked(title, tries=4, every=3, log=lambda m: None):
+    """▶ 뒤 잠깐 동안 이어보기 확인창을 기다렸다가 '예' (처음 보는 강의면 안 뜨니 그냥 끝)."""
+    for _ in range(tries):
+        got = press_resume(title)
+        if got in ("invoked", "clicked"):
+            log(f"이어서 보기 '예': {got}")
+            return True
+        if got == "skip":
+            return False
+        time.sleep(every)
+    return False
+
+
 def play_when_ready(title, tries=12, every=5, log=lambda m: None):
-    """페이지가 뜰 때까지 every 초마다 최대 tries 번 찾아서 한 번 누른다. 결과를 돌려준다."""
+    """페이지가 뜰 때까지 every 초마다 최대 tries 번 찾아서 한 번 누른다 → 이어보기 확인창이 뜨면 '예'. 결과를 돌려준다."""
     for _ in range(tries):
         try:
             got = press_play(title)
@@ -150,7 +181,11 @@ def play_when_ready(title, tries=12, every=5, log=lambda m: None):
             got = f"error: {e}"
         if got in ("invoked", "clicked", "skip"):
             log(f"강의 재생 버튼: {got}")
+            if got != "skip":
+                resume_if_asked(title, log=log)
             return got
+        if press_resume(title) in ("invoked", "clicked"):  # 확인창이 ▶ 보다 먼저 뜬 경우
+            log("이어서 보기 '예' (재생 전)")
         time.sleep(every)
     log("강의 재생 버튼을 못 찾음 — 직접 ▶ 를 눌러 주세요")
     return "none"
@@ -178,6 +213,8 @@ def watch(title, until, idle_limit=120, every=60, log=lambda m: None, alert=lamb
         if tab_open(title) is False:
             log("강의 탭이 닫혀 지켜보기 끝")
             return
+        if press_resume(title) in ("invoked", "clicked"):
+            log("이어서 보기 '예'")
         if press(title, CONTINUE, dry=True) != "found":
             alerted = False
             continue
