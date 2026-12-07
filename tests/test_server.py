@@ -86,10 +86,10 @@ def test_vscode_open_request_goes_to_assistant_folder_window(srv):
 
     def ping(w, folder):
         return req(port, "GET", f"/api/vscode?w={w}&f=" + urllib.parse.quote(json.dumps([folder])))[1]
-    assert ping("other", "/home/x/report")["home"] is False
+    assert ping("other", "/srv/x/report")["home"] is False
     assert ping("home", ROOT.resolve().as_posix())["home"] is True
     server.OPEN_REQ.update(at=time.time(), served=0)
-    assert ping("other", "/home/x/report")["open"] is False   # 비서 폴더 창이 있으니 다른 창은 못 가져감
+    assert ping("other", "/srv/x/report")["open"] is False   # 비서 폴더 창이 있으니 다른 창은 못 가져감
     assert ping("home", ROOT.resolve().as_posix())["open"] is True
     assert ping("home", ROOT.resolve().as_posix())["open"] is False  # 한 번만
     assert server.is_home(["/" + ROOT.resolve().as_posix().lstrip("/").upper()])  # Windows 의 '/C:/…' 꼴·대소문자

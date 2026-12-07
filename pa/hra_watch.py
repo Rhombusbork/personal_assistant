@@ -8,15 +8,22 @@
 - 인터넷이 안 되면 조용히 넘어간다 (지난 경고는 그대로).
 - 새 문제는 Google Calendar '마감 알림' 캘린더에 2분 뒤 0분짜리 일정 + 알림으로도 넣는다 (휴대폰 캘린더 앱이 울림).
   문제 하나에 한 번만 (meta 'hra_alerted' 에 키를 남김). 2026-12-01 사용자 요청.
+- 켜기: .env 의 PA_HRA_REPO (예: 소유자/hra_companywork). 비어 있으면 아무것도 안 한다 (배포받은 사람은 기본으로 꺼짐).
 """
 import json
+import os
 import urllib.request
 from datetime import datetime, timezone
 
 from pa import db
 
-REPO = "Rhombusbork/hra_companywork"
 WORKFLOW = "collect.yml"
+
+
+def repo():
+    """감시할 GitHub 저장소 '소유자/이름' (.env 의 PA_HRA_REPO). 없으면 '' → 꺼짐"""
+    return os.environ.get("PA_HRA_REPO", "").strip()
+
 EVERY_MIN = 30
 STALE_H = 9          # 하루 4번(07·12·17·22시) 도는 게 정상. 9시간 넘게 없으면 알림
 ISSUE_TITLE = "자동 수집 실패"
@@ -24,7 +31,7 @@ SCHOOL_STALE_H = 12   # 학교 공지(PC 수집)가 이만큼 묵으면 알림 (
 
 
 def _get(path):
-    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}",
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo()}/{path}",
                                  headers={"Accept": "application/vnd.github+json", "User-Agent": "pa"})
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode("utf-8"))
@@ -43,13 +50,15 @@ def warnings(now=None):
 def found(now=None):
     """→ [(키, 경고 문장)]. 키는 같은 문제를 두 번 알리지 않으려고 쓴다. GitHub 를 못 읽으면 None"""
     now = now or datetime.now(timezone.utc).astimezone()
+    if not repo():
+        return None
     try:
         issues = _get(f"issues?state=open&per_page=20")
         runs = _get(f"actions/workflows/{WORKFLOW}/runs?per_page=5&event=schedule").get("workflow_runs", [])
     except Exception:
         return None
     out = []
-    site = f"https://github.com/{REPO}"
+    site = f"https://github.com/{repo()}"
     for i in issues:
         if ISSUE_TITLE in (i.get("title") or "") and "pull_request" not in i:
             out.append((f"issue|{i['number']}", f"HRA 모아보기: '{ISSUE_TITLE}' 이슈가 열려 있어요 ({_kst(i['updated_at']):%m/%d %H:%M} 갱신) — {i['html_url']} [ack:auto]"))
@@ -59,7 +68,7 @@ def found(now=None):
         out.append((f"fail|{done[0]['id']}", f"HRA 모아보기: 마지막 정기 수집({_kst(done[0]['created_at']):%m/%d %H:%M})이 실패했어요 — {done[0]['html_url']} [ack:auto]"))
     # 12/1 부터 학교 공지는 PC 가 모은다. 사이트 데이터의 학교 수집 시각(school_at)이 SCHOOL_STALE_H 넘게 묵었으면 알림
     try:
-        req = urllib.request.Request(f"https://raw.githubusercontent.com/{REPO}/main/site/data/items.json", headers={"User-Agent": "pa"})
+        req = urllib.request.Request(f"https://raw.githubusercontent.com/{repo()}/main/site/data/items.json", headers={"User-Agent": "pa"})
         with urllib.request.urlopen(req, timeout=20) as r:
             at = json.loads(r.read().decode("utf-8")).get("school_at")
         if at:
@@ -80,6 +89,8 @@ def found(now=None):
 
 def check(conn, force=False):
     """30분에 한 번 GitHub 를 보고 meta 'hra_warnings' 를 바꾼다. 경고 수를 돌려준다"""
+    if not repo():
+        return None
     last = db.get_meta(conn, "hra_checked_at")
     now = datetime.now()
     if not force and last:

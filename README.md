@@ -13,7 +13,15 @@
 - **마감 직전 촘촘한 알림**(선택): 20분 전부터 2분마다, 같은 때 마감은 하나로 합쳐 휴대폰 Google Calendar 로
 - **강의 자료 자동 받기** (LearningX), 공지·새 점수·시험 일정 후보 모아 보기
 - **보고서 초안·자료 요약·공지 정리** (Claude Code 또는 Codex, 버튼을 누를 때만)
-- **휴대폰 화면**(비밀번호 잠금, GitHub Pages)·휴대폰 입력
+- **휴대폰 화면**(비밀번호 잠금, GitHub Pages)·휴대폰 입력, PC 가 켜져 있으면 휴대폰에서 PC 깨우기·재우기·작업 맡기기
+- **주간 시간표 화면**: 수업·계획 블록을 끌어서 옮기고, 블록마다 메모·짧은 이름, 습관·하루 돌아보기
+- **시간 정하기**: Canvas 강의·과제·퀴즈를 포함해 어떤 할 일이든 정한 시각에 (나머지는 자동 배치)
+- **계획 시간이 되면 자동으로 열기**: 그 할 일의 강의(재생까지)·퀴즈·과제·작업 폴더를 연다 (대시보드가 열려 있을 때만)
+- **작업 곳**: 할 일마다 열 VSCode 폴더나 링크를 짐작하고, 모르면 묻는다 (`config/places.yaml`)
+- **과제 제출**: `bin/pa submit` — 점검 → PDF → Canvas 에 올리기 → 다시 읽어 확인. 정한 과제는 자동 제출도 (선택)
+- **고급 예약**: 정한 시각(매일·매주)에 AI 지시나 비서 기능을 실행, 필요하면 그 전에 PC 를 깨운다
+- **학교 링크 자동 로그인**: 평소 브라우저에서 학교 링크가 로그인 화면에 걸리면 대신 로그인 (`.env` 에 학교 계정이 있을 때)
+- **두 PC 같이 쓰기**(선택): 비공개 저장소로 할 일·계획·설정을 맞추고, 한 번에 한 PC 만 일한다
 - 빠른 입력·inbox 문법 전체: [docs/usage.md](docs/usage.md)
 
 ## 처음 설치하기 (다른 사람이 받아 쓸 때)
@@ -51,6 +59,7 @@ bin/setup          # 파이썬 환경, .env 견본, 빈 폴더를 만들고 남�
 | `credentials.json` | Google 캘린더 앱 열쇠 | [docs/google-calendar-setup.md](docs/google-calendar-setup.md) 1~5단계 (내 Google 계정으로) |
 | `token.json` | Google 로그인 | 따로 만들지 않음 — 처음 실행할 때 뜨는 주소로 로그인하면 생김 |
 | `.env` (선택) | 학교 포털 계정 | `PA_SCHOOL_ID=`·`PA_SCHOOL_PW=` — 강의 플랫폼 로그인이 끊기면 엔진이 자동으로 다시 로그인 (30분에 한 번까지). 평소 브라우저의 강의 로그인이 끊길 수 있음 |
+| `.env` (선택) | 두 PC 같이 쓰기 | `PA_STATE_REPO=` — 내 **비공개** GitHub 저장소. `bin/pa peer init <주소>` 가 적어 준다 ([docs/usage.md](docs/usage.md) '두 PC 같이 쓰기') |
 
 ### 2. 내 것으로 채우기 (`예시과목` 을 바꾸기)
 
@@ -58,6 +67,7 @@ bin/setup          # 파이썬 환경, .env 견본, 빈 폴더를 만들고 남�
 - `config/courses.yaml`: 과목명 → 자료 폴더 이름 (`~/study_system/materials/<폴더>`)
 - `config/profile.md`: 나는 누구인지, 과목 대응표, 내 백업 저장소 (Claude Code 가 읽음)
 - `config/timetable.yaml` 의 `portal` (선택, 제주대): 학교 포털 시간표를 매주 읽어 대면 수업만 캘린더에 — 대면 과목 이름을 `offline` 에
+- `config/places.yaml`: 할 일마다 열 작업 곳(VSCode 폴더·링크) 짐작 규칙. 견본 그대로 써도 되고, 틀리면 대시보드에서 정한다
 - `config/repos.yaml` (선택): 엔진이 켤 때 GitHub 에서 내려받을 내 git 저장소 (휴대폰·클라우드에서 고친 기록을 PC 로). 비우면 안 받음
 - `~/report/CLAUDE.md`: 보고서 글쓰기 규칙 (setup 이 견본을 복사) — 0-1 절의 `<학번>`·`<이름>` 을 내 것으로
 - Claude Code 를 쓰면 채팅에서 "규칙 바꿔줘"(`rules`)로 해도 된다
@@ -108,6 +118,8 @@ bin/pa open                   # 대시보드 열기 (VSCode 안 탭 — 비서 V
 - 휴대폰 화면·휴대폰 입력은 `git` 명령을 쓴다 (Windows 는 Git for Windows 설치).
 - 업데이트: `git pull` → 엔진(대시보드)을 껐다 켠다. 내 설정은 git 밖에 있어서 덮어쓰이지 않는다.
   견본에 새 항목이 생기면 `config/*.example.yaml`·`.env.example` 과 비교해 옮긴다. 데이터베이스(`data/pa.db`)는 엔진이 알아서 고친다.
+- 2026-12 업데이트: 새 견본 `config/places.example.yaml` 이 생겼다 — `bin/setup` 을 한 번 더 실행하면 없는 설정만 복사한다.
+  `config/timetable.example.yaml` 의 새 항목(`auto_open`·`auto_submit`·`quiz_help` 등)은 비교해 옮긴다 (없으면 기본값).
 - `git pull` 이 "unrelated histories"·"diverged" 로 실패하면 (예전 배포 방식으로 받은 경우) 한 번만:
   `git fetch origin && git reset --hard origin/main` — 내 설정·데이터는 git 밖이라 지워지지 않는다. 단 직접 고친 코드는 사라진다.
 

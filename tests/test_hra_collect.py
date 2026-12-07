@@ -47,3 +47,12 @@ def test_retry_once_after_failure(monkeypatch, tmp_path):
     hra_collect._proc["p"] = _P(1)                       # 또 실패
     assert hra_collect.check(conn, now=later + hra_collect.timedelta(minutes=50)) is None
     assert len(started) == 2
+
+
+def test_hra_watch_off_without_repo(monkeypatch):
+    """배포받은 사람(PA_HRA_REPO 없음)은 GitHub 를 부르지 않는다"""
+    from pa import hra_watch
+    monkeypatch.delenv("PA_HRA_REPO", raising=False)
+    monkeypatch.setattr(hra_watch, "_get", lambda *a: (_ for _ in ()).throw(AssertionError("called")))
+    assert hra_watch.found() is None
+    assert hra_watch.check(None, force=True) is None
