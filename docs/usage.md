@@ -519,3 +519,24 @@ VSCode 에서 `Ctrl+Shift+P → 작업 실행 → 비서: 지금 전체 동기�
 
 작업에 쓸 사진·파일(조원 필기 사진, 받은 PDF 등)은 `추가자료/<과목>/` 에 넣고 채팅에서 말하면 된다 (git 에 안 올라감).
 작업이 끝나면 Claude 가 남은 파일을 보여 주고 `~/study_system/materials/<과목>/` 의 어디로 옮길지, 지울지, 둘지 묻는다.
+
+## 한 VSCode 창에서 소설·공부 같이 하기 (Alt+Q 공부 탭, 2026-12-08)
+
+소설 창(`~/novel_project`) 하나에서 공부 세션(`~/refinery`)도 확장 채팅 화면으로 띄운다. 창을 두 개 띄우는 방식이 아니라,
+**채팅 탭마다 따로 도는 Claude 프로그램이 시작할 때 폴더를 하나씩 정하는 방식**이다.
+
+| 여는 법 | 시작 폴더 | 읽는 규칙·기록 |
+|---|---|---|
+| **Alt+Q** | `~/refinery` | refinery CLAUDE.md, refinery 대화 기록 |
+| 오른쪽 Claude 버튼·평소 새 탭 | `~/novel_project` | 소설 CLAUDE.md·훅, 소설 대화 기록 |
+
+- 두 탭을 동시에 돌려도 서로 간섭하지 않는다. 폴더는 탭이 처음 시작할 때 한 번만 정해지고, 이미 열린 탭은 바뀌지 않는다.
+- 원리: Alt+Q → ① VSCode 사용자 작업 "공부 표시"가 `~/.cache/claude-study-next` 를 만든다 → ② Claude 새 탭을 연다.
+  확장은 Claude 를 실행할 때 `~/.local/bin/claude-study-wrapper` 를 거친다(설정 `claudeCode.claudeProcessWrapper`, WSL 의
+  `~/.vscode-server/data/Machine/settings.json`). 래퍼는 **채팅 프로세스 하나만** 표시를 보고 지운 뒤 `~/refinery` 로 옮겨 실행한다.
+  표시가 없으면 아무것도 안 바꾼다. refinery 대화를 다시 열 때(`--resume`)도 `~/refinery` 로 연다.
+- 남는 간섭: 확장이 편집기에 열린 파일·선택을 메시지에 붙인다. 공부 쪽은 refinery 규칙(`method/튜터_방향성.md`)으로 소설 파일을 참고하지 않는다.
+  공부 자료는 `~/refinery/읽기/` 에 쌓이고, 소설 창 탐색기의 `공부` 바로가기로 연다.
+- 드문 경우: Alt+Q 뒤 탭이 안 떴는데 60초 안에 평소 탭을 열면 그 탭이 공부 쪽으로 갈 수 있다.
+- 확인: `~/.cache/claude-study-wrapper.log` (실행마다 어느 폴더로 갔는지). 끄기: Machine 설정에서 `claudeProcessWrapper` 줄을 지운다.
+  확장 업데이트 뒤 Alt+Q 탭이 소설 폴더로 열리면 로그부터 본다.
