@@ -70,6 +70,30 @@ async function open() {
   vscode.window.showWarningMessage("엔진을 켰지만 아직 응답이 없어요 — 잠시 뒤 다시 눌러 주세요 (아래 터미널 '" + ENGINE_TASK + "' 참고)");
 }
 
+// 📌 창 앞으로 켜기/끄기 — 표시 파일은 WSL 의 ~/.claude/reveal-window-front (훅이 WSL 에서 돌기 때문).
+// 이 확장은 Windows 쪽에서 돌므로 wsl.exe 로 만든다/지운다. 훅(front.ps1)이 없는 PC(친구 배포·리눅스)에선 버튼을 숨긴다.
+const FLAG = '"$HOME/.claude/reveal-window-front"';
+function wslSh(cmd) {
+  if (process.platform !== "win32") return Promise.resolve(2);
+  const m = /^wsl\+(.+)$/.exec(vscode.env.remoteAuthority || "");
+  const args = [...(m ? ["-d", decodeURIComponent(m[1])] : []), "-e", "sh", "-c", cmd];
+  return new Promise(res => require("child_process").execFile("wsl.exe", args, { windowsHide: true, timeout: 15000 },
+    e => res(e ? (typeof e.code === "number" ? e.code : 2) : 0)));
+}
+
+async function readFront() {
+  const code = await wslSh('[ -f "$HOME/.claude/hooks/front.ps1" ] || exit 2; [ -f ' + FLAG + ' ]');
+  vscode.commands.executeCommand("setContext", "paFront.available", code !== 2);
+  vscode.commands.executeCommand("setContext", "paFront.on", code === 0);
+}
+
+async function setFront(on) {
+  vscode.commands.executeCommand("setContext", "paFront.on", on);  // 버튼 바로 바꾸고, 실제 상태로 다시 맞춘다
+  await wslSh(on ? "touch " + FLAG : "rm -f " + FLAG);
+  await readFront();
+  vscode.window.setStatusBarMessage(on ? "📌 Claude 대답이 끝나면 창이 맨 앞으로 나와요" : "Claude 대답이 끝나도 창은 그대로 둬요 (탭만 바뀜)", 3000);
+}
+
 function activate(context) {
   bar = vscode.window.createStatusBarItem("paDashboard.status", vscode.StatusBarAlignment.Right, 100);
   bar.name = "비서 대시보드";
@@ -83,6 +107,12 @@ function activate(context) {
   web.show();
   context.subscriptions.push(web, vscode.commands.registerCommand("paBrowser.open",
     () => vscode.commands.executeCommand("workbench.action.browser.open")));
+  // 📌 Claude 대답이 끝나면 VSCode 창을 맨 앞으로 (~/.claude/hooks/reveal-tab.sh 가 보는 표시 파일, claude-front on/off 와 같음)
+  context.subscriptions.push(
+    vscode.commands.registerCommand("paFront.turnOn", () => setFront(true)),
+    vscode.commands.registerCommand("paFront.turnOff", () => setFront(false)),
+    vscode.window.onDidChangeWindowState(s => { if (s.focused) readFront(); }));  // 터미널에서 claude-front 로 바꿨을 때
+  readFront();
   poll();
   const t = setInterval(poll, EVERY);
   context.subscriptions.push({ dispose: () => clearInterval(t) });

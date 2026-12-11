@@ -1,8 +1,8 @@
 {
   "name": "pa-dashboard",
   "displayName": "개인 비서 대시보드",
-  "description": "비서 대시보드를 VSCode 안 탭(Simple Browser)으로 연다: 탭 줄 오른쪽 위 버튼 · 상태 줄 '비서' · Ctrl+Alt+D (저절로 열지 않음). 🌐 버튼은 VSCode 통합 브라우저를 연다.",
-  "version": "0.4.0",
+  "description": "비서 대시보드를 VSCode 안 탭(Simple Browser)으로 연다: 탭 줄 오른쪽 위 버튼 · 상태 줄 '비서' · Ctrl+Alt+D (저절로 열지 않음). 🌐 버튼은 VSCode 통합 브라우저를 연다. 📌 버튼은 Claude 대답이 끝날 때 창을 앞으로 띄울지 켜고 끈다.",
+  "version": "0.5.0",
   "publisher": "personal-assistant",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
@@ -13,10 +13,16 @@
   "contributes": {
     "commands": [{ "command": "paDashboard.open", "title": "대시보드 열기", "category": "비서",
                    "icon": { "light": "icon.svg", "dark": "icon.svg" } },
-                 { "command": "paBrowser.open", "title": "웹브라우저 열기", "category": "비서", "icon": "$(globe)" }],
+                 { "command": "paBrowser.open", "title": "웹브라우저 열기", "category": "비서", "icon": "$(globe)" },
+                 { "command": "paFront.turnOff", "title": "작업 끝나면 창 앞으로: 켜짐 (눌러서 끄기)", "category": "비서", "icon": "$(pinned)" },
+                 { "command": "paFront.turnOn", "title": "작업 끝나면 창 앞으로: 꺼짐 (눌러서 켜기)", "category": "비서", "icon": "$(pin)" }],
     "menus": {
       "editor/title": [{ "command": "paDashboard.open", "group": "navigation@100" },
-                       { "command": "paBrowser.open", "group": "navigation@101" }]
+                       { "command": "paBrowser.open", "group": "navigation@101" },
+                       { "command": "paFront.turnOff", "group": "navigation@102", "when": "paFront.available && paFront.on" },
+                       { "command": "paFront.turnOn", "group": "navigation@102", "when": "paFront.available && !paFront.on" }],
+      "commandPalette": [{ "command": "paFront.turnOff", "when": "paFront.available && paFront.on" },
+                         { "command": "paFront.turnOn", "when": "paFront.available && !paFront.on" }]
     },
     "keybindings": [{ "command": "paDashboard.open", "key": "ctrl+alt+d", "mac": "cmd+alt+d" },
                     { "command": "paBrowser.open", "key": "ctrl+alt+w", "mac": "cmd+alt+w" }],
