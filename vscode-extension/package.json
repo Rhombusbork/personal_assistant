@@ -1,8 +1,8 @@
 {
   "name": "pa-dashboard",
   "displayName": "개인 비서 대시보드",
-  "description": "비서 대시보드를 VSCode 안 탭(Simple Browser)으로 연다: 탭 줄 오른쪽 위 버튼 · 상태 줄 '비서' · Ctrl+Alt+D (저절로 열지 않음).",
-  "version": "0.3.0",
+  "description": "비서 대시보드를 VSCode 안 탭(Simple Browser)으로 연다: 탭 줄 오른쪽 위 버튼 · 상태 줄 '비서' · Ctrl+Alt+D (저절로 열지 않음). 🌐 버튼은 VSCode 통합 브라우저를 연다.",
+  "version": "0.4.0",
   "publisher": "personal-assistant",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
@@ -12,11 +12,14 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [{ "command": "paDashboard.open", "title": "대시보드 열기", "category": "비서",
-                   "icon": { "light": "icon.svg", "dark": "icon.svg" } }],
+                   "icon": { "light": "icon.svg", "dark": "icon.svg" } },
+                 { "command": "paBrowser.open", "title": "웹브라우저 열기", "category": "비서", "icon": "$(globe)" }],
     "menus": {
-      "editor/title": [{ "command": "paDashboard.open", "group": "navigation@100" }]
+      "editor/title": [{ "command": "paDashboard.open", "group": "navigation@100" },
+                       { "command": "paBrowser.open", "group": "navigation@101" }]
     },
-    "keybindings": [{ "command": "paDashboard.open", "key": "ctrl+alt+d", "mac": "cmd+alt+d" }],
+    "keybindings": [{ "command": "paDashboard.open", "key": "ctrl+alt+d", "mac": "cmd+alt+d" },
+                    { "command": "paBrowser.open", "key": "ctrl+alt+w", "mac": "cmd+alt+w" }],
     "configuration": {
       "title": "개인 비서",
       "properties": {

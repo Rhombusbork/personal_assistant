@@ -77,6 +77,12 @@ function activate(context) {
   setBar("off");
   bar.show();
   context.subscriptions.push(bar, vscode.commands.registerCommand("paDashboard.open", open));
+  // 🌐 VSCode 통합 브라우저 (Browser: Open Integrated Browser) — 탭 줄 오른쪽 위 · 상태 줄 · Ctrl+Alt+W
+  const web = vscode.window.createStatusBarItem("paBrowser.status", vscode.StatusBarAlignment.Right, 99);
+  web.name = "웹브라우저"; web.text = "$(globe)"; web.tooltip = "웹브라우저 열기 (Ctrl+Alt+W)"; web.command = "paBrowser.open";
+  web.show();
+  context.subscriptions.push(web, vscode.commands.registerCommand("paBrowser.open",
+    () => vscode.commands.executeCommand("workbench.action.browser.open")));
   poll();
   const t = setInterval(poll, EVERY);
   context.subscriptions.push({ dispose: () => clearInterval(t) });
