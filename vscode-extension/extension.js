@@ -75,7 +75,9 @@ async function open() {
 const FLAG = '"$HOME/.claude/reveal-window-front"';
 function wslSh(cmd) {
   if (process.platform !== "win32") return Promise.resolve(2);
-  const m = /^wsl\+(.+)$/.exec(vscode.env.remoteAuthority || "");
+  // 창의 WSL 배포판 이름 — env.remoteAuthority 는 실험 API 라 못 쓴다 (오류로 확장이 멈춤). 폴더 주소 wsl+Ubuntu 에서 읽는다
+  const f = (vscode.workspace.workspaceFolders || [])[0];
+  const m = /^wsl\+(.+)$/.exec((f && f.uri.authority) || "");
   const args = [...(m ? ["-d", decodeURIComponent(m[1])] : []), "-e", "sh", "-c", cmd];
   return new Promise(res => require("child_process").execFile("wsl.exe", args, { windowsHide: true, timeout: 15000 },
     e => res(e ? (typeof e.code === "number" ? e.code : 2) : 0)));

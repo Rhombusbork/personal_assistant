@@ -2,7 +2,7 @@
   "name": "pa-dashboard",
   "displayName": "개인 비서 대시보드",
   "description": "비서 대시보드를 VSCode 안 탭(Simple Browser)으로 연다: 탭 줄 오른쪽 위 버튼 · 상태 줄 '비서' · Ctrl+Alt+D (저절로 열지 않음). 🌐 버튼은 VSCode 통합 브라우저를 연다. 📌 버튼은 Claude 대답이 끝날 때 창을 앞으로 띄울지 켜고 끈다.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "publisher": "personal-assistant",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
