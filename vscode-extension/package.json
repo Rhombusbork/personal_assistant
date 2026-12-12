@@ -14,8 +14,8 @@
     "commands": [{ "command": "paDashboard.open", "title": "대시보드 열기", "category": "비서",
                    "icon": { "light": "icon.svg", "dark": "icon.svg" } },
                  { "command": "paBrowser.open", "title": "웹브라우저 열기", "category": "비서", "icon": "$(globe)" },
-                 { "command": "paFront.turnOff", "title": "작업 끝나면 창 앞으로: 켜짐 (눌러서 끄기)", "category": "비서", "icon": "$(pinned)" },
-                 { "command": "paFront.turnOn", "title": "작업 끝나면 창 앞으로: 꺼짐 (눌러서 켜기)", "category": "비서", "icon": "$(pin)" }],
+                 { "command": "paFront.turnOff", "title": "작업 끝나면 탭·창 앞으로: 켜짐 (눌러서 끄기)", "category": "비서", "icon": "$(pinned)" },
+                 { "command": "paFront.turnOn", "title": "작업 끝나면 탭·창 앞으로: 꺼짐 (눌러서 켜기)", "category": "비서", "icon": "$(pin)" }],
     "menus": {
       "editor/title": [{ "command": "paDashboard.open", "group": "navigation@100" },
                        { "command": "paBrowser.open", "group": "navigation@101" },

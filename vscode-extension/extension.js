@@ -93,7 +93,7 @@ async function setFront(on) {
   vscode.commands.executeCommand("setContext", "paFront.on", on);  // 버튼 바로 바꾸고, 실제 상태로 다시 맞춘다
   await wslSh(on ? "touch " + FLAG : "rm -f " + FLAG);
   await readFront();
-  vscode.window.setStatusBarMessage(on ? "📌 Claude 대답이 끝나면 창이 맨 앞으로 나와요" : "Claude 대답이 끝나도 창은 그대로 둬요 (탭만 바뀜)", 3000);
+  vscode.window.setStatusBarMessage(on ? "📌 Claude 대답이 끝나면 창이 맨 앞으로 나와요" : "Claude 대답이 끝나도 탭·창 그대로 둬요", 3000);
 }
 
 function activate(context) {
